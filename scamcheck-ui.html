@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScamCheck — Is This a Scam?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,400&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0b12;--s1:#12131f;--s2:#191b2b;--s3:#22243a;
+  --danger:#ff3b5c;--danger-bg:rgba(255,59,92,.12);
+  --warn:#ff9f1c;--warn-bg:rgba(255,159,28,.12);
+  --safe:#00d68f;--safe-bg:rgba(0,214,143,.12);
+  --txt:#eef0fb;--txt2:#9298bf;--txt3:#4a4f70;
+  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.13);
+  --mono:'DM Mono',monospace;--serif:'Fraunces',serif;--sans:'DM Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);line-height:1.6;min-height:100vh}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--s3);border-radius:3px}
+
+.wrap{max-width:820px;margin:0 auto;padding:32px 22px 80px}
+
+/* Header */
+.head{text-align:center;margin-bottom:28px}
+.logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:8px}
+.logo-mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--danger),#c9184a);display:flex;align-items:center;justify-content:center;font-size:20px}
+.logo-name{font-family:var(--serif);font-size:26px;font-weight:900;letter-spacing:-.02em}
+.tagline{font-size:14px;color:var(--txt2)}
+.api-pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;color:var(--txt3);padding:4px 12px;border-radius:100px;border:1px solid var(--border);background:var(--s1);margin-top:12px}
+.api-dot{width:7px;height:7px;border-radius:50%;background:var(--s3);transition:all .3s}
+.api-dot.on{background:var(--safe);box-shadow:0 0 8px var(--safe)}
+.api-dot.off{background:var(--danger)}
+
+/* Input */
+.input-card{background:var(--s1);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:16px}
+.input-label{font-size:13px;font-weight:600;color:var(--txt2);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+textarea{width:100%;min-height:130px;background:var(--s2);border:1px solid var(--border2);border-radius:12px;color:var(--txt);font-family:var(--sans);font-size:15px;line-height:1.6;padding:14px 16px;outline:none;resize:vertical;transition:border-color .15s}
+textarea:focus{border-color:var(--danger)}
+textarea::placeholder{color:var(--txt3)}
+
+.samples{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.sample-chip{font-size:12px;padding:6px 12px;border-radius:100px;border:1px solid var(--border2);background:var(--s2);color:var(--txt2);cursor:pointer;transition:all .13s}
+.sample-chip:hover{border-color:var(--danger);color:var(--txt)}
+
+.check-btn{width:100%;margin-top:14px;padding:15px;border-radius:100px;border:none;cursor:pointer;background:linear-gradient(135deg,var(--danger),#c9184a);color:#fff;font-family:var(--sans);font-size:16px;font-weight:700;letter-spacing:.01em;transition:all .15s;position:relative;overflow:hidden}
+.check-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);transform:translateX(-100%);transition:transform .5s}
+.check-btn:hover::after{transform:translateX(100%)}
+.check-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.check-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* Loading */
+.loading{display:none;flex-direction:column;gap:8px;padding:16px 0}
+.loading.show{display:flex}
+.l-step{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--s1);border:1px solid var(--border);border-radius:10px;font-size:13px;color:var(--txt2)}
+.l-dot{width:8px;height:8px;border-radius:50%;background:var(--s3);flex-shrink:0;transition:all .3s}
+.l-dot.done{background:var(--safe)}
+.l-dot.run{background:var(--warn);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Verdict */
+.verdict{display:none;animation:rise .3s ease}
+.verdict.show{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.verdict-hero{border-radius:18px;padding:26px 24px;margin-bottom:16px;border:1px solid;position:relative;overflow:hidden}
+.verdict-hero.scam{background:var(--danger-bg);border-color:rgba(255,59,92,.3)}
+.verdict-hero.suspicious{background:var(--warn-bg);border-color:rgba(255,159,28,.3)}
+.verdict-hero.likely_safe{background:var(--safe-bg);border-color:rgba(0,214,143,.3)}
+.vh-top{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.vh-emoji{font-size:44px;line-height:1}
+.vh-titles{flex:1}
+.vh-verdict{font-family:var(--serif);font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.vh-verdict.scam{color:var(--danger)}
+.vh-verdict.suspicious{color:var(--warn)}
+.vh-verdict.likely_safe{color:var(--safe)}
+.vh-type{font-size:13px;color:var(--txt2);margin-top:2px;font-family:var(--mono)}
+.vh-oneline{font-size:16px;color:var(--txt);line-height:1.5;margin-top:6px}
+
+/* Risk meter */
+.risk-meter{margin-top:18px}
+.rm-head{display:flex;justify-content:space-between;font-size:12px;color:var(--txt2);margin-bottom:6px}
+.rm-track{height:9px;background:var(--s3);border-radius:5px;overflow:hidden}
+.rm-fill{height:100%;border-radius:5px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.rm-fill.scam{background:linear-gradient(90deg,var(--warn),var(--danger))}
+.rm-fill.suspicious{background:linear-gradient(90deg,var(--safe),var(--warn))}
+.rm-fill.likely_safe{background:var(--safe)}
+
+/* Sections */
+.section{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:12px}
+.sec-title{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+.flag{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border)}
+.flag:last-child{border-bottom:none;padding-bottom:0}
+.flag:first-child{padding-top:0}
+.flag-icon{width:22px;height:22px;border-radius:6px;background:var(--danger-bg);color:var(--danger);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:1px}
+.flag-body{flex:1}
+.flag-sign{font-size:14px;font-weight:600;color:var(--txt);margin-bottom:2px}
+.flag-why{font-size:13px;color:var(--txt2);line-height:1.5}
+
+.action{display:flex;gap:12px;align-items:flex-start;padding:10px 0}
+.action-num{width:22px;height:22px;border-radius:50%;background:var(--safe-bg);color:var(--safe);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.action-txt{font-size:14px;color:var(--txt);line-height:1.5;padding-top:1px}
+
+.engaged-box{background:var(--danger-bg);border:1px solid rgba(255,59,92,.25);border-left:4px solid var(--danger);border-radius:0 12px 12px 0;padding:14px 16px;margin-top:4px}
+.engaged-title{font-size:13px;font-weight:700;color:var(--danger);margin-bottom:6px}
+.engaged-txt{font-size:13px;color:var(--txt);line-height:1.6}
+
+.legit-box{background:var(--safe-bg);border:1px solid rgba(0,214,143,.2);border-radius:12px;padding:13px 16px;margin-top:10px;font-size:13px;color:var(--txt2);line-height:1.6}
+.legit-box strong{color:var(--safe)}
+
+.detected-sig{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.sig-chip{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:6px;background:var(--danger-bg);color:var(--danger);border:1px solid rgba(255,59,92,.2)}
+
+.disclaimer{text-align:center;font-size:12px;color:var(--txt3);margin-top:22px;line-height:1.6}
+
+.err{display:none;background:var(--danger-bg);border:1px solid rgba(255,59,92,.25);border-radius:12px;padding:13px 16px;font-size:13px;color:#ffb3c0;margin-top:12px}
+.err.show{display:block}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--s3);color:var(--txt);border:1px solid var(--border2);font-size:13px;padding:10px 20px;border-radius:100px;opacity:0;transition:all .22s;z-index:99;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div class="logo">
+      <div class="logo-mark">🛡️</div>
+      <div class="logo-name">ScamCheck</div>
+    </div>
+    <div class="tagline">Paste any suspicious message. Find out if it's a scam — in seconds.</div>
+    <div class="api-pill"><span class="api-dot" id="dot"></span><span id="api-label">Connecting…</span></div>
+  </div>
+
+  <div class="input-card">
+    <div class="input-label">📩 Paste the message (SMS, WhatsApp, email…)</div>
+    <textarea id="msg" placeholder="Example: Dear customer, your account will be blocked. Complete KYC now: http://bit.ly/verify — share OTP to confirm."></textarea>
+
+    <div class="samples" id="samples"></div>
+
+    <button class="check-btn" id="check-btn" onclick="check()">🔍 Check This Message</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="l-step"><span class="l-dot" id="ld1"></span> Scanning for known scam signatures…</div>
+    <div class="l-step"><span class="l-dot" id="ld2"></span> AI analyzing the message…</div>
+    <div class="l-step"><span class="l-dot" id="ld3"></span> Checking what to do next…</div>
+  </div>
+
+  <div class="verdict" id="verdict">
+    <div class="verdict-hero" id="hero">
+      <div class="vh-top">
+        <div class="vh-emoji" id="v-emoji">⚠️</div>
+        <div class="vh-titles">
+          <div class="vh-verdict" id="v-verdict">—</div>
+          <div class="vh-type" id="v-type"></div>
+        </div>
+      </div>
+      <div class="vh-oneline" id="v-oneline"></div>
+      <div class="risk-meter">
+        <div class="rm-head"><span>Risk level</span><span id="v-score">0/100</span></div>
+        <div class="rm-track"><div class="rm-fill" id="v-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-flags" style="display:none">
+      <div class="sec-title">🚩 Why this looks like a scam</div>
+      <div id="flags-list"></div>
+      <div class="detected-sig" id="detected-sig" style="margin-top:14px"></div>
+    </div>
+
+    <div class="section" id="sec-actions" style="display:none">
+      <div class="sec-title">✅ What you should do</div>
+      <div id="actions-list"></div>
+    </div>
+
+    <div class="section" id="sec-engaged" style="display:none">
+      <div class="sec-title">🆘 Already clicked, paid, or shared something?</div>
+      <div class="engaged-box"><div class="engaged-txt" id="engaged-txt"></div></div>
+    </div>
+
+    <div id="legit-wrap" style="display:none">
+      <div class="legit-box" id="legit-box"></div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    ⚠️ ScamCheck helps you spot warning signs, but no tool is perfect.
+    When in doubt, treat a message as suspicious. Never share OTP, PIN, or card details.
+    In India, report fraud at <strong>cybercrime.gov.in</strong> or call <strong>1930</strong>.
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:8000';
+
+const SAMPLES = {
+  '💳 UPI refund': 'Dear customer, your payment of Rs 5000 has failed. To receive your refund, approve the collect request and enter your UPI PIN within 2 hours or the amount will be lost.',
+  '🏦 KYC block': 'URGENT: Your SBI account will be blocked today. Complete your KYC immediately by clicking http://bit.ly/sbi-kyc-update and share the OTP sent to your phone to verify.',
+  '🎉 Lottery': 'Congratulations! Your number won Rs 25,00,000 in the KBC lucky draw. To claim your prize, pay a refundable processing fee of Rs 6,500 for GST clearance today.',
+  '💼 Job offer': 'Work from home! Earn Rs 5,000 per day just by rating hotels online. Pay a refundable registration fee of Rs 1,500 to activate your account and start earning today.',
+  '📦 Courier': 'Your parcel is held at customs due to unpaid charges. Pay Rs 45 clearance fee within 12 hours to release it: http://tinyurl.com/pkg-release',
+  '✅ Genuine msg': 'Hi, this is Dr. Sharma\'s clinic. Your appointment is confirmed for tomorrow at 4 PM. Please arrive 10 minutes early. Reply CANCEL to reschedule.',
+};
+
+const EMOJI = { scam:'🚨', suspicious:'⚠️', likely_safe:'✅' };
+const LABEL = { scam:'SCAM', suspicious:'SUSPICIOUS', likely_safe:'LIKELY SAFE' };
+
+// Build sample chips
+const sc = document.getElementById('samples');
+Object.entries(SAMPLES).forEach(([label, text]) => {
+  const chip = document.createElement('div');
+  chip.className = 'sample-chip';
+  chip.textContent = label;
+  chip.onclick = () => { document.getElementById('msg').value = text; };
+  sc.appendChild(chip);
+});
+
+async function ping(){
+  try{
+    const r = await fetch(API+'/');
+    if(r.ok){ dot.className='api-dot on'; document.getElementById('api-label').textContent='Groq · llama-3.3-70b'; }
+    else throw 0;
+  }catch{
+    dot.className='api-dot off'; document.getElementById('api-label').textContent='Backend offline';
+  }
+}
+const dot=document.getElementById('dot');
+ping(); setInterval(ping,30000);
+
+async function check(){
+  const text = document.getElementById('msg').value.trim();
+  const err = document.getElementById('err');
+  err.classList.remove('show');
+  if(!text){ err.textContent='Paste a message first.'; err.classList.add('show'); return; }
+
+  const btn=document.getElementById('check-btn');
+  btn.disabled=true; btn.textContent='⏳ Checking…';
+  document.getElementById('verdict').classList.remove('show');
+  document.getElementById('loading').classList.add('show');
+  ['ld1','ld2','ld3'].forEach(id=>document.getElementById(id).className='l-dot');
+  [0,400,1400].forEach((d,i)=>setTimeout(()=>{
+    if(i>0) document.getElementById(['ld1','ld2','ld3'][i-1]).className='l-dot done';
+    document.getElementById(['ld1','ld2','ld3'][i]).className='l-dot run';
+  },d));
+
+  try{
+    const r = await fetch(API+'/analyze',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text})
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.detail||'Analysis failed');
+
+    ['ld1','ld2','ld3'].forEach(id=>document.getElementById(id).className='l-dot done');
+    await sleep(300);
+    document.getElementById('loading').classList.remove('show');
+    render(data.result);
+  }catch(e){
+    document.getElementById('loading').classList.remove('show');
+    err.textContent='❌ '+(e.message||'Something went wrong. Is the backend running?');
+    err.classList.add('show');
+  }
+  btn.disabled=false; btn.textContent='🔍 Check This Message';
+}
+
+function render(r){
+  const v = r.verdict || 'suspicious';
+  document.getElementById('v-emoji').textContent = EMOJI[v]||'⚠️';
+  const vv=document.getElementById('v-verdict');
+  vv.textContent = LABEL[v]||'SUSPICIOUS'; vv.className='vh-verdict '+v;
+  document.getElementById('hero').className='verdict-hero '+v;
+  document.getElementById('v-type').textContent = r.scam_type && r.scam_type!=='none identified' ? '🏷 '+r.scam_type : '';
+  document.getElementById('v-oneline').textContent = r.one_line||'';
+
+  const score = r.risk_score||0;
+  document.getElementById('v-score').textContent = score+'/100';
+  const fill=document.getElementById('v-fill');
+  fill.className='rm-fill '+v;
+  setTimeout(()=>{fill.style.width=score+'%';},80);
+
+  // Red flags
+  const flags = r.red_flags||[];
+  const secFlags=document.getElementById('sec-flags');
+  if(flags.length){
+    secFlags.style.display='block';
+    document.getElementById('flags-list').innerHTML = flags.map(f=>`
+      <div class="flag">
+        <div class="flag-icon">🚩</div>
+        <div class="flag-body">
+          <div class="flag-sign">${esc(f.sign||'')}</div>
+          <div class="flag-why">${esc(f.why||'')}</div>
+        </div>
+      </div>`).join('');
+    const sigs = r.detected_signatures||[];
+    document.getElementById('detected-sig').innerHTML = sigs.length
+      ? '<div style="width:100%;font-size:11px;color:var(--txt3);margin-bottom:2px">Instant scanner caught:</div>'+
+        sigs.map(s=>`<span class="sig-chip">${esc(s.label)}</span>`).join('')
+      : '';
+  } else secFlags.style.display='none';
+
+  // Actions
+  const actions=r.what_to_do||[];
+  const secAct=document.getElementById('sec-actions');
+  if(actions.length){
+    secAct.style.display='block';
+    document.getElementById('actions-list').innerHTML = actions.map((a,i)=>`
+      <div class="action"><div class="action-num">${i+1}</div><div class="action-txt">${esc(a)}</div></div>
+    `).join('');
+  } else secAct.style.display='none';
+
+  // Already engaged
+  const eng=document.getElementById('sec-engaged');
+  if(r.if_already_engaged){
+    eng.style.display='block';
+    document.getElementById('engaged-txt').textContent = r.if_already_engaged;
+  } else eng.style.display='none';
+
+  // Legit explanation
+  const lw=document.getElementById('legit-wrap');
+  if(r.legitimate_explanation && r.legitimate_explanation.length>3){
+    lw.style.display='block';
+    document.getElementById('legit-box').innerHTML='<strong>Possible innocent explanation:</strong> '+esc(r.legitimate_explanation);
+  } else lw.style.display='none';
+
+  document.getElementById('verdict').classList.add('show');
+}
+
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+</script>
+</body>
+</html>

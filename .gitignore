@@ -1,0 +1,74 @@
+# ==============================
+# Python cache
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ==============================
+# Virtual environments
+# ==============================
+venv/
+env/
+ENV/
+agentenv/
+.venv/
+
+# ==============================
+# Dependency folders
+# ==============================
+site-packages/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ==============================
+# Environment variables / secrets
+# ==============================
+.env
+.env.*
+*.env
+
+# ==============================
+# Python build files
+# ==============================
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ==============================
+# Logs
+# ==============================
+*.log
+
+# ==============================
+# IDE / Editor files
+# ==============================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ==============================
+# OS files
+# ==============================
+.DS_Store
+Thumbs.db
+
+# ==============================
+# Jupyter Notebook checkpoints
+# ==============================
+.ipynb_checkpoints/
+
+# ==============================
+# Testing
+# ==============================
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ==============================
+# MyPy / type checking
+# ==============================
+.mypy_cache/
+.dmypy.json
